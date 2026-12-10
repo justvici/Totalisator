@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WRC 2027 Totalisator</title>
+<meta name="claude:search" content="A WRC rally prediction game for a group of friends. Players pick their name, guess the next rally's top 5, Sunday and power stage winners before it locks, and see live standings. Dark scoreboard style with colour-coded picks.">
 <style>
   :root{
     --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
@@ -80,11 +81,11 @@
 <footer id="foot"></footer>
 
 <script type="module">
-import { firebaseConfig } from "./firebase-config.js";
 
 const LS_ME = "wrc2027-me";
 const S = { cfg:null, me:null, results:{}, guesses:{}, champ:{}, meta:{}, db:null, fs:null,
-            tab:"guess", round:null, draft:{}, ready:false, error:null, admin:location.hash==="#admin" };
+            tab:"guess", round:null, draft:{}, ready:false, error:null, admin:false, readOnly:false };
+const key = p => p.replace(/[^A-Za-z0-9_.~:@+-]/g,"_");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 try { S.me = localStorage.getItem(LS_ME); } catch(e) {}
 
@@ -260,33 +261,33 @@ document.addEventListener("change", e=>{
 });
 
 async function save(kind, n, btn){
-  const { doc, setDoc, serverTimestamp } = S.fs;
   const val = id => document.getElementById(id)?.value || "";
   const msg = (id, text, ok) => { const el=document.getElementById(id); if (el){ el.textContent=text; el.className="msg "+(ok?"ok":"err"); } };
+  const ids = {champ:"m-champ",round:"m-round",result:"m-result",actual:"m-actual"};
+  if (!S.db){ msg(ids[kind], "Not connected.", false); return; }
   btn.disabled = true;
   try {
     if (kind==="champ"){
       if (!champOpen()) throw new Error("Champion pick is locked.");
-      await setDoc(doc(S.db,"champion",S.me), {pick: val("g-champ"), updatedAt: serverTimestamp()});
-      delete S.draft.champ; msg("m-champ","Saved ✓",true);
+      await S.db.doc("champion/"+key(S.me)).set({player:S.me, pick: val("g-champ"), updatedAt: Date.now()});
+      delete S.draft.champ; msg(ids.champ,"Saved ✓",true);
     } else if (kind==="round"){
       const r = openRound(); if (!r || r.n!==n) throw new Error("This rally is locked.");
-      const top5 = [0,1,2,3,4].map(i=>val("g-"+i));
-      const filled = top5.filter(Boolean);
+      const top5 = [0,1,2,3,4].map(i=>val("g-"+i)), filled = top5.filter(Boolean);
       if (filled.length!==5) throw new Error("Pick all 5 positions.");
       if (new Set(filled).size!==5) throw new Error("Same driver picked twice.");
-      await setDoc(doc(S.db,"guesses",`${n}_${S.me}`), {round:n, player:S.me, top5, sunday:val("g-sunday"), ps:val("g-ps"), updatedAt: serverTimestamp()});
-      delete S.draft[n]; msg("m-round","Saved ✓",true);
+      await S.db.doc(`guesses/${n}_${key(S.me)}`).set({round:n, player:S.me, top5, sunday:val("g-sunday"), ps:val("g-ps"), updatedAt: Date.now()});
+      delete S.draft[n]; msg(ids.round,"Saved ✓",true);
     } else if (kind==="result"){
-      await setDoc(doc(S.db,"results",String(n)), {top5:[0,1,2,3,4].map(i=>val("r-"+i)), sunday:val("r-sunday"), ps:val("r-ps")});
-      msg("m-result","Saved ✓",true);
+      await S.db.doc("results/"+n).set({top5:[0,1,2,3,4].map(i=>val("r-"+i)), sunday:val("r-sunday"), ps:val("r-ps")});
+      msg(ids.result,"Saved ✓",true);
     } else if (kind==="actual"){
-      await setDoc(doc(S.db,"meta","season"), {champion: val("a-champ")}, {merge:true});
-      msg("m-actual","Saved ✓",true);
+      await S.db.doc("meta/season").set({champion: val("a-champ")});
+      msg(ids.actual,"Saved ✓",true);
     }
   } catch(err){
-    const text = /permission/i.test(err.message) ? "Locked — this can no longer be changed." : err.message;
-    msg({champ:"m-champ",round:"m-round",result:"m-result",actual:"m-actual"}[kind], text, false);
+    const text = err?.code==="invalid_argument" ? "You don't have permission to save. Ask Just to invite you as an Editor." : (err?.message || "Could not save.");
+    msg(ids[kind], text, false);
   } finally { btn.disabled = false; }
 }
 
@@ -295,18 +296,18 @@ async function start(){
   try { S.cfg = await (await fetch("data.json",{cache:"no-store"})).json(); }
   catch(e){ document.getElementById("view").innerHTML = `<div class="card warn">Could not load data.json.</div>`; return; }
   render();
-  if (firebaseConfig.apiKey.startsWith("PASTE")){ S.error = "Not connected yet: paste your Firebase config into firebase-config.js."; render(); return; }
-  try {
-    const app = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-    S.fs = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-    S.db = S.fs.getFirestore(app.initializeApp(firebaseConfig));
-    const { collection, doc, onSnapshot } = S.fs;
-    const live = () => { S.ready = true; if (!document.activeElement || document.activeElement.tagName!=="SELECT") render(); };
-    onSnapshot(collection(S.db,"guesses"), snap=>{ S.guesses={}; snap.forEach(d=>{ const g=d.data(); (S.guesses[g.round] ||= {})[g.player]=g; }); live(); }, err=>{ S.error="Database error: "+err.message; render(); });
-    onSnapshot(collection(S.db,"results"), snap=>{ S.results={}; snap.forEach(d=>S.results[d.id]=d.data()); live(); });
-    onSnapshot(collection(S.db,"champion"), snap=>{ S.champ={}; snap.forEach(d=>S.champ[d.id]=d.data().pick); live(); });
-    onSnapshot(doc(S.db,"meta","season"), d=>{ S.meta=d.data()||{}; live(); });
-  } catch(e){ S.error = "Could not connect to Firebase: "+e.message; render(); }
+  const timer = setTimeout(()=>{ if (!S.ready){ S.error = "Can't reach the database yet. Make sure you're signed in to Claude."; render(); } }, 10000);
+  let db = null, user = null;
+  try { db = await window.claude?.use("db"); user = await window.claude?.use("user"); } catch(e) {}
+  if (!db){ clearTimeout(timer); S.error = "Sign in to Claude to take part. If you are signed in, ask Just to invite you to this page."; render(); return; }
+  S.db = db;
+  try { S.admin = !!(user && await user.isOwner?.()); } catch(e) {}
+  const live = () => { clearTimeout(timer); S.ready = true; S.error = null; if (!document.activeElement || document.activeElement.tagName!=="SELECT") render(); };
+  const fail = e => { clearTimeout(timer); S.error = "Database error: " + (e?.message || e?.code || "unknown"); render(); };
+  db.collection("guesses").onSnapshot(snap=>{ S.guesses={}; snap.docs.forEach(d=>{ const g=d.data(); (S.guesses[g.round] ||= {})[g.player]=g; }); live(); }, fail);
+  db.collection("results").onSnapshot(snap=>{ S.results={}; snap.docs.forEach(d=>S.results[d.id]=d.data()); live(); }, fail);
+  db.collection("champion").onSnapshot(snap=>{ S.champ={}; snap.docs.forEach(d=>{ const c=d.data(); S.champ[c.player]=c.pick; }); live(); }, fail);
+  db.doc("meta/season").onSnapshot(d=>{ S.meta=d.exists ? d.data() : {}; live(); }, fail);
 }
 setInterval(()=>{ if (S.tab!=="guess" || !document.activeElement || document.activeElement.tagName!=="SELECT") render(); }, 60000);
 start();
