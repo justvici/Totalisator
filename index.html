@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WRC 2027 Totalisator</title>
+<meta name="claude:search" content="A WRC rally prediction game scoreboard for a group of friends. Shows championship standings, each round's top-5, Sunday and power stage picks colour-coded against results, and pre-season champion picks. Dark scoreboard style with an edit mode for entering guesses.">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e8eaef; --muted:#8b93a4; --accent:#f5b400; --accent2:#e4002b;
+    --good:#1fbf75; --part:#e0a800; --miss:#3a404c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  header{padding:20px 16px 0;max-width:1000px;margin:auto}
+  h1{margin:0;font-size:22px;letter-spacing:.3px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  nav{display:flex;gap:6px;margin:16px 0 0;flex-wrap:wrap}
+  nav button,.chip{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+  nav button.on,.chip.on{background:var(--accent);color:#111;border-color:var(--accent);font-weight:600}
+  main{max-width:1000px;margin:auto;padding:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:16px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  td.num,th.num{text-align:right}
+  .scroll{overflow-x:auto}
+  .rank{width:34px;color:var(--muted)}
+  tr.p1 .rank{color:var(--accent);font-weight:700}
+  .total{font-weight:700;font-size:16px}
+  .mini{color:var(--muted);font-size:13px}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+  .chip{padding:6px 11px;flex:0 0 auto}
+  .chip.done:not(.on){border-color:var(--good)}
+  .pick{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--miss);font-size:13px}
+  .pick.exact{background:var(--good);color:#06150d;font-weight:600}
+  .pick.part{background:var(--part);color:#1a1300;font-weight:600}
+  .pick.empty{background:transparent;color:var(--muted)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+  select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px;font:inherit;font-size:13px;max-width:150px}
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#111;border-color:var(--accent);font-weight:600}
+  .btn.danger{border-color:var(--accent2);color:#ff6b81}
+  .editbar{display:none;background:#2a2108;border:1px solid #5a4710;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+  body.editing .editbar{display:block}
+  .muted{color:var(--muted)}
+  ul.rules{margin:0;padding-left:18px}
+  ul.rules li{margin:4px 0}
+  footer{max-width:1000px;margin:auto;padding:0 16px 30px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>WRC <span>2027</span> Totalisator</h1>
+  <div class="sub" id="sub"></div>
+  <nav id="nav">
+    <button data-tab="standings" class="on">Standings</button>
+    <button data-tab="rounds">Rounds</button>
+    <button data-tab="champion">Champion</button>
+    <button data-tab="rules">Rules</button>
+  </nav>
+</header>
+
+<main>
+  <div class="editbar">
+    <div class="bar">
+      <strong>Edit mode</strong>
+      <span class="muted">Changes are saved in this browser only. Download data.json and commit it to GitHub to publish.</span>
+    </div>
+    <div class="bar" style="margin-top:8px">
+      <button class="btn primary" id="download">Download data.json</button>
+      <button class="btn" id="copy">Copy JSON</button>
+      <span class="muted" id="copied"></span>
+      <button class="btn danger" id="discard">Discard local changes</button>
+    </div>
+  </div>
+  <section id="view"></section>
+</main>
+
+<footer>
+  <span id="src"></span> ·
+  <a href="#" id="toggleEdit" style="color:var(--muted)">Edit mode</a>
+</footer>
+
+<script>
+const FALLBACK = null; // data.json is loaded from the same folder
+const LS_KEY = "wrc2027-totalisator-draft";
+let D = null, tab = "standings", round = null, editing = false;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function load(){
+  let draft = null; try { draft = localStorage.getItem(LS_KEY); } catch(e) {}
+  let fileData = null;
+  try { const r = await fetch("data.json", {cache:"no-store"}); if (r.ok) fileData = await r.json(); } catch(e) {}
+  if (draft) { try { D = JSON.parse(draft); document.getElementById("src").textContent = "Showing local draft"; } catch(e) {} }
+  if (!D && fileData) { D = fileData; document.getElementById("src").textContent = "Data: data.json"; }
+  if (!D) { document.getElementById("view").innerHTML = '<div class="card">Could not load data.json. Open this page through GitHub Pages (or a local web server), not as a file.</div>'; return; }
+  D.results ||= {}; D.guesses ||= {}; D.championGuesses ||= {};
+  const done = D.rounds.filter(r => hasResult(r.n));
+  round = (done.length ? done[done.length-1].n : 1);
+  if (location.hash === "#edit") setEdit(true);
+  render();
+}
+
+function save(){ try { localStorage.setItem(LS_KEY, JSON.stringify(D)); } catch(e) {} document.getElementById("src").textContent = "Showing local draft"; }
+
+function hasResult(n){ const r = D.results[n]; return r && r.top5 && r.top5[0]; }
+
+function scoreRound(player, n){
+  const res = D.results[n], g = (D.guesses[n]||{})[player];
+  if (!hasResult(n)) return null;
+  const P = D.points, out = {total:0, picks:[], sunday:0, ps:0};
+  const top = res.top5 || [];
+  for (let i=0;i<5;i++){
+    const pick = g?.top5?.[i] || "";
+    let cls = "empty", pts = 0;
+    if (pick){
+      if (pick === top[i]) { cls="exact"; pts=P.exact; }
+      else if (top.includes(pick)) { cls="part"; pts=P.inTop5; }
+      else cls="miss";
+    }
+    out.picks.push({pick, cls, pts}); out.total += pts;
+  }
+  if (g?.sunday && g.sunday === res.sunday){ out.sunday = P.sunday; out.total += P.sunday; }
+  if (g?.ps && g.ps === res.ps){ out.ps = P.powerStage; out.total += P.powerStage; }
+  return out;
+}
+
+function championPts(p){ return D.champion && D.championGuesses[p] === D.champion ? D.points.champion : 0; }
+
+function standings(){
+  return D.players.map(p => {
+    const per = D.rounds.map(r => scoreRound(p, r.n));
+    const rounds = per.reduce((a,s)=>a+(s?s.total:0),0);
+    const champ = championPts(p);
+    return {p, per, rounds, champ, total: rounds+champ};
+  }).sort((a,b)=>b.total-a.total || a.p.localeCompare(b.p))
+    .map((row,i,arr)=>({...row, rank: i>0 && arr[i-1].total===row.total ? null : i+1}));
+}
+
+function driverSelect(value, onchange, allowBlank=true){
+  const opts = (allowBlank?['<option value="">—</option>']:[]).concat(
+    D.drivers.map(d=>`<option${d===value?" selected":""}>${esc(d)}</option>`));
+  return `<select data-change="${esc(onchange)}">${opts.join("")}</select>`;
+}
+
+function render(){
+  const doneCount = D.rounds.filter(r=>hasResult(r.n)).length;
+  document.getElementById("sub").textContent = `${D.players.length} players · ${doneCount} of ${D.rounds.length} rounds scored`;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
+  const v = document.getElementById("view");
+  if (tab==="standings") v.innerHTML = viewStandings();
+  if (tab==="rounds") v.innerHTML = viewRounds();
+  if (tab==="champion") v.innerHTML = viewChampion();
+  if (tab==="rules") v.innerHTML = viewRules();
+}
+
+function viewStandings(){
+  const rows = standings();
+  const done = D.rounds.filter(r=>hasResult(r.n));
+  return `<div class="card"><h2>Championship standings</h2><div class="scroll"><table>
+    <tr><th>#</th><th>Player</th><th class="num">Total</th><th class="num">Rounds</th><th class="num">Champ</th>
+    ${done.map(r=>`<th class="num">R${r.n}</th>`).join("")}</tr>
+    ${rows.map(r=>`<tr class="${r.rank===1?"p1":""}"><td class="rank">${r.rank??""}</td><td>${esc(r.p)}</td>
+      <td class="num total">${r.total}</td><td class="num">${r.rounds}</td><td class="num">${r.champ}</td>
+      ${done.map(d=>`<td class="num mini">${r.per[d.n-1]?.total ?? ""}</td>`).join("")}</tr>`).join("")}
+  </table></div>${done.length?"":'<p class="muted">No rounds scored yet — season starts with Monte-Carlo, 21–24 January.</p>'}</div>`;
+}
+
+function viewRounds(){
+  const r = D.rounds.find(x=>x.n===round);
+  const res = D.results[round] || {};
+  const chips = D.rounds.map(x=>`<button class="chip${x.n===round?" on":""}${hasResult(x.n)?" done":""}" data-round="${x.n}">R${x.n}</button>`).join("");
+  const resultRow = editing
+    ? `<div class="scroll"><table><tr><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>P5</th><th>Sunday</th><th>Power stage</th></tr><tr>
+        ${[0,1,2,3,4].map(i=>`<td>${driverSelect(res.top5?.[i]||"",`res|${i}`)}</td>`).join("")}
+        <td>${driverSelect(res.sunday||"","res|sunday")}</td><td>${driverSelect(res.ps||"","res|ps")}</td></tr></table></div>`
+    : (hasResult(round)
+        ? `<div class="bar">${(res.top5||[]).map((d,i)=>`<span class="pick">${i+1}. ${esc(d||"—")}</span>`).join("")}</div>
+           <div class="bar" style="margin-top:8px"><span class="muted">Sunday:</span> <span class="pick">${esc(res.sunday||"—")}</span>
+           <span class="muted">Power stage:</span> <span class="pick">${esc(res.ps||"—")}</span></div>`
+        : `<p class="muted" style="margin:0">Results not in yet.</p>`);
+
+  const rows = D.players.map(p=>{
+    const g = (D.guesses[round]||{})[p] || {};
+    const s = scoreRound(p, round);
+    if (editing){
+      return `<tr><td>${esc(p)}</td>
+        ${[0,1,2,3,4].map(i=>`<td>${driverSelect(g.top5?.[i]||"",`g|${p}|${i}`)}</td>`).join("")}
+        <td>${driverSelect(g.sunday||"",`g|${p}|sunday`)}</td><td>${driverSelect(g.ps||"",`g|${p}|ps`)}</td>
+        <td class="num total">${s?s.total:""}</td></tr>`;
+    }
+    const cell = (pick, cls) => `<span class="pick ${pick?cls:"empty"}">${esc(pick||"—")}</span>`;
+    const picks = [0,1,2,3,4].map(i=>{
+      const pick = g.top5?.[i]||"";
+      return `<td>${cell(pick, s ? s.picks[i].cls : "")}</td>`;
+    }).join("");
+    const sun = cell(g.sunday, s ? (s.sunday?"exact":"miss") : "");
+    const ps  = cell(g.ps, s ? (s.ps?"exact":"miss") : "");
+    return `<tr><td>${esc(p)}</td>${picks}<td>${sun}</td><td>${ps}</td><td class="num total">${s?s.total:""}</td></tr>`;
+  }).join("");
+
+  return `<div class="card"><div class="chips">${chips}</div></div>
+    <div class="card"><h2>Round ${r.n} · ${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.dates)}</span></h2>${resultRow}</div>
+    <div class="card"><h2>Guesses</h2><div class="scroll"><table>
+      <tr><th>Player</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>P5</th><th>Sunday</th><th>Power stage</th><th class="num">Pts</th></tr>
+      ${rows}</table></div>
+      <div class="legend"><span><span class="pick exact">exact</span> ${D.points.exact} pts (Sunday/PS ${D.points.sunday}/${D.points.powerStage})</span>
+      <span><span class="pick part">in top 5</span> ${D.points.inTop5} pt</span><span><span class="pick">miss</span> 0</span></div></div>`;
+}
+
+function viewChampion(){
+  const rows = D.players.map(p=>{
+    const g = D.championGuesses[p]||"";
+    const pts = championPts(p);
+    const pick = editing ? driverSelect(g,`champ|${p}`)
+      : `<span class="pick ${!g?"empty":D.champion?(pts?"exact":"miss"):""}">${esc(g||"—")}</span>`;
+    return `<tr><td>${esc(p)}</td><td>${pick}</td><td class="num total">${D.champion?pts:""}</td></tr>`;
+  }).join("");
+  const actual = editing ? driverSelect(D.champion||"","champion")
+    : `<span class="pick ${D.champion?"exact":"empty"}">${esc(D.champion||"Decided in Saudi Arabia, 28 Nov")}</span>`;
+  return `<div class="card"><h2>2027 champion</h2><div class="bar"><span class="muted">Actual champion:</span> ${actual}</div></div>
+    <div class="card"><h2>Pre-season picks</h2><table><tr><th>Player</th><th>Pick</th><th class="num">Pts</th></tr>${rows}</table></div>`;
+}
+
+function viewRules(){
+  const P = D.points;
+  return `<div class="card"><h2>Scoring</h2><ul class="rules">
+    <li>Before the season: guess the champion — <b>${P.champion}</b> points if exact.</li>
+    <li>Before each round: guess the top 5, Sunday winner and power stage winner.</li>
+    <li>Driver in the exact position you guessed: <b>${P.exact}</b> points.</li>
+    <li>Driver in the top 5 but a different position: <b>${P.inTop5}</b> point.</li>
+    <li>Sunday winner correct: <b>${P.sunday}</b> points. Power stage winner correct: <b>${P.powerStage}</b> points.</li>
+    <li>Maximum per round: <b>${5*P.exact+P.sunday+P.powerStage}</b> points.</li></ul></div>
+    <div class="card"><h2>Calendar</h2><table><tr><th>#</th><th>Rally</th><th>Dates</th></tr>
+    ${D.rounds.map(r=>`<tr><td class="rank">${r.n}</td><td>${esc(r.name)}</td><td class="muted">${esc(r.dates)}</td></tr>`).join("")}</table></div>`;
+}
+
+document.addEventListener("click", e=>{
+  const t = e.target.closest("[data-tab],[data-round]");
+  if (!t) return;
+  if (t.dataset.tab){ tab = t.dataset.tab; render(); }
+  if (t.dataset.round){ round = +t.dataset.round; render(); }
+});
+
+document.addEventListener("change", e=>{
+  const key = e.target.dataset.change; if (!key) return;
+  const val = e.target.value; const parts = key.split("|");
+  if (parts[0]==="res"){
+    const r = D.results[round] ||= {top5:["","","","",""],sunday:"",ps:""};
+    if (parts[1]==="sunday") r.sunday=val; else if (parts[1]==="ps") r.ps=val; else r.top5[+parts[1]]=val;
+  } else if (parts[0]==="g"){
+    const rg = D.guesses[round] ||= {};
+    const g = rg[parts[1]] ||= {top5:["","","","",""],sunday:"",ps:""};
+    if (parts[2]==="sunday") g.sunday=val; else if (parts[2]==="ps") g.ps=val; else g.top5[+parts[2]]=val;
+  } else if (parts[0]==="champ"){ D.championGuesses[parts[1]] = val; }
+  else if (parts[0]==="champion"){ D.champion = val; }
+  save(); render();
+});
+
+function setEdit(on){ editing = on; document.body.classList.toggle("editing", on);
+  document.getElementById("toggleEdit").textContent = on ? "Exit edit mode" : "Edit mode"; }
+
+document.getElementById("toggleEdit").onclick = e=>{ e.preventDefault(); setEdit(!editing); render(); };
+document.getElementById("download").onclick = ()=>{
+  const blob = new Blob([JSON.stringify(D, null, 2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "data.json"; a.click();
+};
+document.getElementById("discard").onclick = ()=>{
+  try{ localStorage.removeItem(LS_KEY); }catch(e){} D=null; load();
+};
+
+document.getElementById("copy").onclick = async ()=>{
+  const el = document.getElementById("copied");
+  try { await navigator.clipboard.writeText(JSON.stringify(D, null, 2)); el.textContent = "Copied — paste into data.json on GitHub"; }
+  catch(e){ el.textContent = "Copy not allowed here"; }
+};
+
+load();
+</script>
+</body>
+</html>

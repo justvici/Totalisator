@@ -1,0 +1,32 @@
+{
+  "season": 2027,
+  "points": { "champion": 25, "exact": 5, "inTop5": 1, "sunday": 5, "powerStage": 5 },
+  "players": ["Arvydas", "Aras", "Edvinas", "Justas L", "Justas V", "Kajus", "Nedas", "Vilius"],
+  "drivers": [
+    "Elfyn Evans", "Oliver Solberg", "Sami Pajari", "Ott Tänak", "Takamoto Katsuta",
+    "Kalle Rovanperä", "Sébastien Ogier", "Thierry Neuville", "Adrien Fourmaux",
+    "Esapekka Lappi", "Dani Sordo", "Hayden Paddon", "Jon Armstrong", "Josh McErlean",
+    "Grégoire Munster", "Other"
+  ],
+  "champion": "",
+  "championGuesses": {},
+  "rounds": [
+    { "n": 1,  "name": "Rallye Monte-Carlo",     "dates": "21–24 Jan" },
+    { "n": 2,  "name": "Rally Sweden",           "dates": "18–21 Feb" },
+    { "n": 3,  "name": "Safari Rally Kenya",     "dates": "18–21 Mar" },
+    { "n": 4,  "name": "Croatia Rally",          "dates": "8–11 Apr" },
+    { "n": 5,  "name": "Rally Islas Canarias",   "dates": "6–9 May" },
+    { "n": 6,  "name": "Rally Japan",            "dates": "3–6 Jun" },
+    { "n": 7,  "name": "Acropolis Rally Greece", "dates": "24–27 Jun" },
+    { "n": 8,  "name": "Rally d'Italia (Rome)",  "dates": "8–11 Jul" },
+    { "n": 9,  "name": "Rally Estonia",          "dates": "22–25 Jul" },
+    { "n": 10, "name": "Rally Finland",          "dates": "29 Jul–1 Aug" },
+    { "n": 11, "name": "Rally US",               "dates": "26–29 Aug" },
+    { "n": 12, "name": "Rally Scotland",         "dates": "30 Sep–3 Oct" },
+    { "n": 13, "name": "Rally del Paraguay",     "dates": "21–24 Oct" },
+    { "n": 14, "name": "Rally Chile Biobío",     "dates": "4–7 Nov" },
+    { "n": 15, "name": "Rally Saudi Arabia",     "dates": "25–28 Nov" }
+  ],
+  "results": {},
+  "guesses": {}
+}
