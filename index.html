@@ -4,25 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WRC 2027 Totalisator</title>
-<meta name="claude:search" content="A WRC rally prediction game scoreboard for a group of friends. Shows championship standings, each round's top-5, Sunday and power stage picks colour-coded against results, and pre-season champion picks. Dark scoreboard style with an edit mode for entering guesses.">
 <style>
   :root{
     --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
     --text:#e8eaef; --muted:#8b93a4; --accent:#f5b400; --accent2:#e4002b;
     --good:#1fbf75; --part:#e0a800; --miss:#3a404c;
   }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
   header{padding:20px 16px 0;max-width:1000px;margin:auto}
-  h1{margin:0;font-size:22px;letter-spacing:.3px}
+  h1{margin:0;font-size:22px}
   h1 span{color:var(--accent)}
   .sub{color:var(--muted);font-size:13px;margin-top:2px}
   nav{display:flex;gap:6px;margin:16px 0 0;flex-wrap:wrap}
-  nav button,.chip{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+  nav button,.chip{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
   nav button.on,.chip.on{background:var(--accent);color:#111;border-color:var(--accent);font-weight:600}
   main{max-width:1000px;margin:auto;padding:16px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
-  .card h2{margin:0 0 10px;font-size:16px}
+  .card h2{margin:0 0 4px;font-size:17px}
+  .card .meta{color:var(--muted);font-size:13px;margin-bottom:12px}
   table{width:100%;border-collapse:collapse}
   th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
   th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
@@ -30,258 +30,286 @@
   .scroll{overflow-x:auto}
   .rank{width:34px;color:var(--muted)}
   tr.p1 .rank{color:var(--accent);font-weight:700}
+  tr.me td{background:rgba(245,180,0,.07)}
   .total{font-weight:700;font-size:16px}
   .mini{color:var(--muted);font-size:13px}
-  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
   .chip{padding:6px 11px;flex:0 0 auto}
   .chip.done:not(.on){border-color:var(--good)}
   .pick{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--miss);font-size:13px}
   .pick.exact{background:var(--good);color:#06150d;font-weight:600}
   .pick.part{background:var(--part);color:#1a1300;font-weight:600}
   .pick.empty{background:transparent;color:var(--muted)}
-  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
-  select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px;font:inherit;font-size:13px;max-width:150px}
-  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
-  .btn.primary{background:var(--accent);color:#111;border-color:var(--accent);font-weight:600}
-  .btn.danger{border-color:var(--accent2);color:#ff6b81}
-  .editbar{display:none;background:#2a2108;border:1px solid #5a4710;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px}
-  body.editing .editbar{display:block}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+  .form{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 10px;align-items:center}
+  .form label{color:var(--muted);font-size:14px}
+  select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:16px;min-height:44px}
+  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 16px;font:inherit;font-size:15px;cursor:pointer;min-height:44px}
+  .btn.primary{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+  .btn:disabled{opacity:.5}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .msg{font-size:14px}
+  .msg.ok{color:var(--good)} .msg.err{color:#ff6b81}
+  .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .who{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+  .who b{color:var(--text)}
+  .link{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;padding:0}
+  .status{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .tag{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .tag.in{border-color:var(--good);color:var(--good)}
+  .lockbadge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#2a2108;color:var(--accent);border:1px solid #5a4710;margin-left:6px;vertical-align:middle}
   .muted{color:var(--muted)}
-  ul.rules{margin:0;padding-left:18px}
-  ul.rules li{margin:4px 0}
+  ul.rules{margin:0;padding-left:18px} ul.rules li{margin:4px 0}
+  .warn{background:#2a2108;border:1px solid #5a4710;border-radius:10px;padding:12px;font-size:14px}
   footer{max-width:1000px;margin:auto;padding:0 16px 30px;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
 <header>
   <h1>WRC <span>2027</span> Totalisator</h1>
-  <div class="sub" id="sub"></div>
+  <div class="sub" id="sub">Loading…</div>
   <nav id="nav">
-    <button data-tab="standings" class="on">Standings</button>
+    <button data-tab="guess" class="on">Guess</button>
+    <button data-tab="standings">Standings</button>
     <button data-tab="rounds">Rounds</button>
     <button data-tab="champion">Champion</button>
     <button data-tab="rules">Rules</button>
   </nav>
 </header>
+<main><section id="view"></section></main>
+<footer id="foot"></footer>
 
-<main>
-  <div class="editbar">
-    <div class="bar">
-      <strong>Edit mode</strong>
-      <span class="muted">Changes are saved in this browser only. Download data.json and commit it to GitHub to publish.</span>
-    </div>
-    <div class="bar" style="margin-top:8px">
-      <button class="btn primary" id="download">Download data.json</button>
-      <button class="btn" id="copy">Copy JSON</button>
-      <span class="muted" id="copied"></span>
-      <button class="btn danger" id="discard">Discard local changes</button>
-    </div>
-  </div>
-  <section id="view"></section>
-</main>
+<script type="module">
+import { firebaseConfig } from "./firebase-config.js";
 
-<footer>
-  <span id="src"></span> ·
-  <a href="#" id="toggleEdit" style="color:var(--muted)">Edit mode</a>
-</footer>
-
-<script>
-const FALLBACK = null; // data.json is loaded from the same folder
-const LS_KEY = "wrc2027-totalisator-draft";
-let D = null, tab = "standings", round = null, editing = false;
-
+const LS_ME = "wrc2027-me";
+const S = { cfg:null, me:null, results:{}, guesses:{}, champ:{}, meta:{}, db:null, fs:null,
+            tab:"guess", round:null, draft:{}, ready:false, error:null, admin:location.hash==="#admin" };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+try { S.me = localStorage.getItem(LS_ME); } catch(e) {}
 
-async function load(){
-  let draft = null; try { draft = localStorage.getItem(LS_KEY); } catch(e) {}
-  let fileData = null;
-  try { const r = await fetch("data.json", {cache:"no-store"}); if (r.ok) fileData = await r.json(); } catch(e) {}
-  if (draft) { try { D = JSON.parse(draft); document.getElementById("src").textContent = "Showing local draft"; } catch(e) {} }
-  if (!D && fileData) { D = fileData; document.getElementById("src").textContent = "Data: data.json"; }
-  if (!D) { document.getElementById("view").innerHTML = '<div class="card">Could not load data.json. Open this page through GitHub Pages (or a local web server), not as a file.</div>'; return; }
-  D.results ||= {}; D.guesses ||= {}; D.championGuesses ||= {};
-  const done = D.rounds.filter(r => hasResult(r.n));
-  round = (done.length ? done[done.length-1].n : 1);
-  if (location.hash === "#edit") setEdit(true);
-  render();
+const lockOf = r => Date.parse(r.lock);
+const now = () => Date.now();
+const openRound = () => S.cfg.rounds.find(r => now() < lockOf(r)) || null;
+const champOpen = () => now() < lockOf(S.cfg.rounds[0]);
+const isLocked = r => now() >= lockOf(r);
+const hasResult = n => !!S.results[n]?.top5?.[0];
+
+function fmtLeft(ms){
+  if (ms <= 0) return "locked";
+  const d = Math.floor(ms/864e5), h = Math.floor(ms%864e5/36e5), m = Math.floor(ms%36e5/6e4);
+  return d ? `${d}d ${h}h left` : h ? `${h}h ${m}m left` : `${m}m left`;
 }
-
-function save(){ try { localStorage.setItem(LS_KEY, JSON.stringify(D)); } catch(e) {} document.getElementById("src").textContent = "Showing local draft"; }
-
-function hasResult(n){ const r = D.results[n]; return r && r.top5 && r.top5[0]; }
+const fmtLock = r => new Date(lockOf(r)).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Vilnius"});
 
 function scoreRound(player, n){
-  const res = D.results[n], g = (D.guesses[n]||{})[player];
   if (!hasResult(n)) return null;
-  const P = D.points, out = {total:0, picks:[], sunday:0, ps:0};
-  const top = res.top5 || [];
+  const res = S.results[n], g = S.guesses[n]?.[player], P = S.cfg.points;
+  const top = res.top5, out = {total:0, picks:[], sunday:0, ps:0};
   for (let i=0;i<5;i++){
-    const pick = g?.top5?.[i] || "";
-    let cls = "empty", pts = 0;
-    if (pick){
-      if (pick === top[i]) { cls="exact"; pts=P.exact; }
-      else if (top.includes(pick)) { cls="part"; pts=P.inTop5; }
-      else cls="miss";
-    }
-    out.picks.push({pick, cls, pts}); out.total += pts;
+    const pick = g?.top5?.[i] || ""; let cls="empty", pts=0;
+    if (pick){ if (pick===top[i]){cls="exact";pts=P.exact;} else if (top.includes(pick)){cls="part";pts=P.inTop5;} else cls="miss"; }
+    out.picks.push({pick,cls}); out.total+=pts;
   }
-  if (g?.sunday && g.sunday === res.sunday){ out.sunday = P.sunday; out.total += P.sunday; }
-  if (g?.ps && g.ps === res.ps){ out.ps = P.powerStage; out.total += P.powerStage; }
+  if (g?.sunday && g.sunday===res.sunday){ out.sunday=P.sunday; out.total+=P.sunday; }
+  if (g?.ps && g.ps===res.ps){ out.ps=P.powerStage; out.total+=P.powerStage; }
   return out;
 }
-
-function championPts(p){ return D.champion && D.championGuesses[p] === D.champion ? D.points.champion : 0; }
+const champPts = p => S.meta.champion && S.champ[p] === S.meta.champion ? S.cfg.points.champion : 0;
 
 function standings(){
-  return D.players.map(p => {
-    const per = D.rounds.map(r => scoreRound(p, r.n));
-    const rounds = per.reduce((a,s)=>a+(s?s.total:0),0);
-    const champ = championPts(p);
-    return {p, per, rounds, champ, total: rounds+champ};
+  return S.cfg.players.map(p=>{
+    const per = S.cfg.rounds.map(r=>scoreRound(p,r.n));
+    const rounds = per.reduce((a,s)=>a+(s?s.total:0),0), champ = champPts(p);
+    return {p, per, rounds, champ, total:rounds+champ};
   }).sort((a,b)=>b.total-a.total || a.p.localeCompare(b.p))
-    .map((row,i,arr)=>({...row, rank: i>0 && arr[i-1].total===row.total ? null : i+1}));
+    .map((r,i,a)=>({...r, rank: i>0 && a[i-1].total===r.total ? null : i+1}));
 }
 
-function driverSelect(value, onchange, allowBlank=true){
-  const opts = (allowBlank?['<option value="">—</option>']:[]).concat(
-    D.drivers.map(d=>`<option${d===value?" selected":""}>${esc(d)}</option>`));
-  return `<select data-change="${esc(onchange)}">${opts.join("")}</select>`;
+function sel(id, value){
+  return `<select id="${id}"><option value="">—</option>${S.cfg.drivers.map(d=>`<option${d===value?" selected":""}>${esc(d)}</option>`).join("")}</select>`;
 }
 
-function render(){
-  const doneCount = D.rounds.filter(r=>hasResult(r.n)).length;
-  document.getElementById("sub").textContent = `${D.players.length} players · ${doneCount} of ${D.rounds.length} rounds scored`;
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
-  const v = document.getElementById("view");
-  if (tab==="standings") v.innerHTML = viewStandings();
-  if (tab==="rounds") v.innerHTML = viewRounds();
-  if (tab==="champion") v.innerHTML = viewChampion();
-  if (tab==="rules") v.innerHTML = viewRules();
+/* ---------- views ---------- */
+function viewGuess(){
+  if (S.error) return `<div class="card warn">${esc(S.error)}</div>`;
+  if (!S.me || !S.cfg.players.includes(S.me)){
+    return `<div class="card"><h2>Who are you?</h2><div class="meta">Pick your name. This phone will remember it.</div>
+      <div class="names">${S.cfg.players.map(p=>`<button class="btn" data-me="${esc(p)}">${esc(p)}</button>`).join("")}</div></div>`;
+  }
+  let html = `<div class="card who"><span>Guessing as <b>${esc(S.me)}</b></span><button class="link" data-me="">Not you?</button></div>`;
+
+  if (champOpen()){
+    const mine = S.draft.champ ?? S.champ[S.me] ?? "";
+    html += `<div class="card"><h2>2027 champion<span class="lockbadge">${fmtLeft(lockOf(S.cfg.rounds[0])-now())}</span></h2>
+      <div class="meta">Worth ${S.cfg.points.champion} points. Locks ${fmtLock(S.cfg.rounds[0])} (Vilnius time).</div>
+      <div class="form"><label for="g-champ">Champion</label>${sel("g-champ", mine)}</div>
+      <div class="row"><button class="btn primary" data-save="champ">${S.champ[S.me]?"Update pick":"Save pick"}</button><span class="msg" id="m-champ"></span></div>
+      <div class="status">${S.cfg.players.map(p=>`<span class="tag${S.champ[p]?" in":""}">${S.champ[p]?"✓ ":""}${esc(p)}</span>`).join("")}</div></div>`;
+  }
+
+  const r = openRound();
+  if (!r) return html + `<div class="card"><h2>Season finished</h2><div class="meta">No more rallies to guess. Check the standings!</div></div>`;
+  const saved = S.guesses[r.n]?.[S.me] || {};
+  const d = S.draft[r.n] || {};
+  const val = (k,i) => (i===undefined ? (d[k] ?? saved[k]) : (d.top5?.[i] ?? saved.top5?.[i])) || "";
+  const submitted = S.cfg.players.filter(p=>S.guesses[r.n]?.[p]);
+  html += `<div class="card"><h2>Round ${r.n} · ${esc(r.name)}<span class="lockbadge">${fmtLeft(lockOf(r)-now())}</span></h2>
+    <div class="meta">${esc(r.dates)} · guesses lock ${fmtLock(r)} (Vilnius time). You can change them until then.</div>
+    <div class="form">
+      ${[0,1,2,3,4].map(i=>`<label for="g-${i}">P${i+1}</label>${sel("g-"+i, val("top5",i))}`).join("")}
+      <label for="g-sunday">Sunday</label>${sel("g-sunday", val("sunday"))}
+      <label for="g-ps">Power stage</label>${sel("g-ps", val("ps"))}
+    </div>
+    <div class="row"><button class="btn primary" data-save="round" data-n="${r.n}">${S.guesses[r.n]?.[S.me]?"Update guess":"Save guess"}</button><span class="msg" id="m-round"></span></div>
+    <div class="meta" style="margin:12px 0 4px">Submitted ${submitted.length}/${S.cfg.players.length} — picks are revealed when the rally starts.</div>
+    <div class="status">${S.cfg.players.map(p=>`<span class="tag${S.guesses[r.n]?.[p]?" in":""}">${S.guesses[r.n]?.[p]?"✓ ":""}${esc(p)}</span>`).join("")}</div></div>`;
+  return html;
 }
 
 function viewStandings(){
-  const rows = standings();
-  const done = D.rounds.filter(r=>hasResult(r.n));
-  return `<div class="card"><h2>Championship standings</h2><div class="scroll"><table>
-    <tr><th>#</th><th>Player</th><th class="num">Total</th><th class="num">Rounds</th><th class="num">Champ</th>
-    ${done.map(r=>`<th class="num">R${r.n}</th>`).join("")}</tr>
-    ${rows.map(r=>`<tr class="${r.rank===1?"p1":""}"><td class="rank">${r.rank??""}</td><td>${esc(r.p)}</td>
+  const rows = standings(), done = S.cfg.rounds.filter(r=>hasResult(r.n));
+  return `<div class="card"><h2>Championship standings</h2><div class="meta">${done.length} of ${S.cfg.rounds.length} rounds scored</div><div class="scroll"><table>
+    <tr><th>#</th><th>Player</th><th class="num">Total</th><th class="num">Rounds</th><th class="num">Champ</th>${done.map(r=>`<th class="num">R${r.n}</th>`).join("")}</tr>
+    ${rows.map(r=>`<tr class="${r.rank===1?"p1":""} ${r.p===S.me?"me":""}"><td class="rank">${r.rank??""}</td><td>${esc(r.p)}</td>
       <td class="num total">${r.total}</td><td class="num">${r.rounds}</td><td class="num">${r.champ}</td>
       ${done.map(d=>`<td class="num mini">${r.per[d.n-1]?.total ?? ""}</td>`).join("")}</tr>`).join("")}
-  </table></div>${done.length?"":'<p class="muted">No rounds scored yet — season starts with Monte-Carlo, 21–24 January.</p>'}</div>`;
+  </table></div></div>`;
 }
 
 function viewRounds(){
-  const r = D.rounds.find(x=>x.n===round);
-  const res = D.results[round] || {};
-  const chips = D.rounds.map(x=>`<button class="chip${x.n===round?" on":""}${hasResult(x.n)?" done":""}" data-round="${x.n}">R${x.n}</button>`).join("");
-  const resultRow = editing
-    ? `<div class="scroll"><table><tr><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>P5</th><th>Sunday</th><th>Power stage</th></tr><tr>
-        ${[0,1,2,3,4].map(i=>`<td>${driverSelect(res.top5?.[i]||"",`res|${i}`)}</td>`).join("")}
-        <td>${driverSelect(res.sunday||"","res|sunday")}</td><td>${driverSelect(res.ps||"","res|ps")}</td></tr></table></div>`
-    : (hasResult(round)
-        ? `<div class="bar">${(res.top5||[]).map((d,i)=>`<span class="pick">${i+1}. ${esc(d||"—")}</span>`).join("")}</div>
-           <div class="bar" style="margin-top:8px"><span class="muted">Sunday:</span> <span class="pick">${esc(res.sunday||"—")}</span>
-           <span class="muted">Power stage:</span> <span class="pick">${esc(res.ps||"—")}</span></div>`
-        : `<p class="muted" style="margin:0">Results not in yet.</p>`);
+  if (S.round===null){ const last=[...S.cfg.rounds].reverse().find(r=>isLocked(r)); S.round=(last||S.cfg.rounds[0]).n; }
+  const r = S.cfg.rounds.find(x=>x.n===S.round), res = S.results[r.n] || {}, locked = isLocked(r);
+  const chips = S.cfg.rounds.map(x=>`<button class="chip${x.n===S.round?" on":""}${hasResult(x.n)?" done":""}" data-round="${x.n}">R${x.n}</button>`).join("");
+  let resultHtml;
+  if (S.admin){
+    resultHtml = `<div class="form">${[0,1,2,3,4].map(i=>`<label for="r-${i}">P${i+1}</label>${sel("r-"+i,res.top5?.[i]||"")}`).join("")}
+      <label for="r-sunday">Sunday</label>${sel("r-sunday",res.sunday||"")}<label for="r-ps">Power stage</label>${sel("r-ps",res.ps||"")}</div>
+      <div class="row"><button class="btn primary" data-save="result" data-n="${r.n}">Save results</button><span class="msg" id="m-result"></span></div>`;
+  } else if (hasResult(r.n)){
+    resultHtml = `<div class="status">${res.top5.map((d,i)=>`<span class="pick">${i+1}. ${esc(d||"—")}</span>`).join("")}</div>
+      <div class="status" style="margin-top:8px"><span class="muted">Sunday:</span><span class="pick">${esc(res.sunday||"—")}</span><span class="muted">Power stage:</span><span class="pick">${esc(res.ps||"—")}</span></div>`;
+  } else resultHtml = `<div class="muted">Results not in yet.</div>`;
 
-  const rows = D.players.map(p=>{
-    const g = (D.guesses[round]||{})[p] || {};
-    const s = scoreRound(p, round);
-    if (editing){
-      return `<tr><td>${esc(p)}</td>
-        ${[0,1,2,3,4].map(i=>`<td>${driverSelect(g.top5?.[i]||"",`g|${p}|${i}`)}</td>`).join("")}
-        <td>${driverSelect(g.sunday||"",`g|${p}|sunday`)}</td><td>${driverSelect(g.ps||"",`g|${p}|ps`)}</td>
-        <td class="num total">${s?s.total:""}</td></tr>`;
-    }
-    const cell = (pick, cls) => `<span class="pick ${pick?cls:"empty"}">${esc(pick||"—")}</span>`;
-    const picks = [0,1,2,3,4].map(i=>{
-      const pick = g.top5?.[i]||"";
-      return `<td>${cell(pick, s ? s.picks[i].cls : "")}</td>`;
-    }).join("");
-    const sun = cell(g.sunday, s ? (s.sunday?"exact":"miss") : "");
-    const ps  = cell(g.ps, s ? (s.ps?"exact":"miss") : "");
-    return `<tr><td>${esc(p)}</td>${picks}<td>${sun}</td><td>${ps}</td><td class="num total">${s?s.total:""}</td></tr>`;
+  const cell = (pick, cls) => `<span class="pick ${pick?cls:"empty"}">${esc(pick||"—")}</span>`;
+  const rows = S.cfg.players.map(p=>{
+    const g = S.guesses[r.n]?.[p] || {}, s = scoreRound(p, r.n);
+    if (!locked) return `<tr><td>${esc(p)}</td><td colspan="8" class="muted">${S.guesses[r.n]?.[p]?"✓ submitted — hidden until the start":"not yet"}</td></tr>`;
+    return `<tr class="${p===S.me?"me":""}"><td>${esc(p)}</td>${[0,1,2,3,4].map(i=>`<td>${cell(g.top5?.[i], s?s.picks[i].cls:"")}</td>`).join("")}
+      <td>${cell(g.sunday, s?(s.sunday?"exact":"miss"):"")}</td><td>${cell(g.ps, s?(s.ps?"exact":"miss"):"")}</td><td class="num total">${s?s.total:""}</td></tr>`;
   }).join("");
-
   return `<div class="card"><div class="chips">${chips}</div></div>
-    <div class="card"><h2>Round ${r.n} · ${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.dates)}</span></h2>${resultRow}</div>
+    <div class="card"><h2>Round ${r.n} · ${esc(r.name)}</h2><div class="meta">${esc(r.dates)}${S.admin?" · admin":""}</div>${resultHtml}</div>
     <div class="card"><h2>Guesses</h2><div class="scroll"><table>
-      <tr><th>Player</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>P5</th><th>Sunday</th><th>Power stage</th><th class="num">Pts</th></tr>
-      ${rows}</table></div>
-      <div class="legend"><span><span class="pick exact">exact</span> ${D.points.exact} pts (Sunday/PS ${D.points.sunday}/${D.points.powerStage})</span>
-      <span><span class="pick part">in top 5</span> ${D.points.inTop5} pt</span><span><span class="pick">miss</span> 0</span></div></div>`;
+      <tr><th>Player</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>P5</th><th>Sunday</th><th>Power stage</th><th class="num">Pts</th></tr>${rows}</table></div>
+      <div class="legend"><span><span class="pick exact">exact</span> ${S.cfg.points.exact} pts</span><span><span class="pick part">in top 5</span> ${S.cfg.points.inTop5} pt</span><span><span class="pick">miss</span> 0</span></div></div>`;
 }
 
 function viewChampion(){
-  const rows = D.players.map(p=>{
-    const g = D.championGuesses[p]||"";
-    const pts = championPts(p);
-    const pick = editing ? driverSelect(g,`champ|${p}`)
-      : `<span class="pick ${!g?"empty":D.champion?(pts?"exact":"miss"):""}">${esc(g||"—")}</span>`;
-    return `<tr><td>${esc(p)}</td><td>${pick}</td><td class="num total">${D.champion?pts:""}</td></tr>`;
+  const locked = !champOpen();
+  const actual = S.admin
+    ? `<div class="form"><label for="a-champ">Champion</label>${sel("a-champ", S.meta.champion||"")}</div><div class="row"><button class="btn primary" data-save="actual">Save champion</button><span class="msg" id="m-actual"></span></div>`
+    : `<span class="pick ${S.meta.champion?"exact":"empty"}">${esc(S.meta.champion||"Decided at Rally Saudi Arabia")}</span>`;
+  const rows = S.cfg.players.map(p=>{
+    const g = S.champ[p]?.pick ?? S.champ[p] ?? "";
+    const pickHtml = !locked ? `<span class="muted">${g?"✓ picked — hidden until round 1":"not yet"}</span>`
+      : `<span class="pick ${!g?"empty":S.meta.champion?(champPts(p)?"exact":"miss"):""}">${esc(g||"—")}</span>`;
+    return `<tr class="${p===S.me?"me":""}"><td>${esc(p)}</td><td>${pickHtml}</td><td class="num total">${S.meta.champion?champPts(p):""}</td></tr>`;
   }).join("");
-  const actual = editing ? driverSelect(D.champion||"","champion")
-    : `<span class="pick ${D.champion?"exact":"empty"}">${esc(D.champion||"Decided in Saudi Arabia, 28 Nov")}</span>`;
-  return `<div class="card"><h2>2027 champion</h2><div class="bar"><span class="muted">Actual champion:</span> ${actual}</div></div>
+  return `<div class="card"><h2>2027 champion</h2><div class="meta">Actual champion</div>${actual}</div>
     <div class="card"><h2>Pre-season picks</h2><table><tr><th>Player</th><th>Pick</th><th class="num">Pts</th></tr>${rows}</table></div>`;
 }
 
 function viewRules(){
-  const P = D.points;
-  return `<div class="card"><h2>Scoring</h2><ul class="rules">
-    <li>Before the season: guess the champion — <b>${P.champion}</b> points if exact.</li>
-    <li>Before each round: guess the top 5, Sunday winner and power stage winner.</li>
-    <li>Driver in the exact position you guessed: <b>${P.exact}</b> points.</li>
-    <li>Driver in the top 5 but a different position: <b>${P.inTop5}</b> point.</li>
-    <li>Sunday winner correct: <b>${P.sunday}</b> points. Power stage winner correct: <b>${P.powerStage}</b> points.</li>
-    <li>Maximum per round: <b>${5*P.exact+P.sunday+P.powerStage}</b> points.</li></ul></div>
+  const P = S.cfg.points;
+  return `<div class="card"><h2>How it works</h2><ul class="rules">
+    <li>Pick your name on the Guess tab — no login needed.</li>
+    <li>Champion pick: open until round 1 starts, worth <b>${P.champion}</b> points.</li>
+    <li>Only the next rally can be guessed. It locks at 00:00 (Vilnius) on the rally's first day, then the next one opens.</li>
+    <li>Everyone's picks stay hidden until the lock.</li>
+    <li>Exact position: <b>${P.exact}</b> · In top 5, wrong position: <b>${P.inTop5}</b> · Sunday winner: <b>${P.sunday}</b> · Power stage: <b>${P.powerStage}</b>. Max <b>${5*P.exact+P.sunday+P.powerStage}</b> per round.</li></ul></div>
     <div class="card"><h2>Calendar</h2><table><tr><th>#</th><th>Rally</th><th>Dates</th></tr>
-    ${D.rounds.map(r=>`<tr><td class="rank">${r.n}</td><td>${esc(r.name)}</td><td class="muted">${esc(r.dates)}</td></tr>`).join("")}</table></div>`;
+    ${S.cfg.rounds.map(r=>`<tr><td class="rank">${r.n}</td><td>${esc(r.name)}</td><td class="muted">${esc(r.dates)}</td></tr>`).join("")}</table></div>`;
 }
 
-document.addEventListener("click", e=>{
-  const t = e.target.closest("[data-tab],[data-round]");
-  if (!t) return;
-  if (t.dataset.tab){ tab = t.dataset.tab; render(); }
-  if (t.dataset.round){ round = +t.dataset.round; render(); }
-});
+function render(){
+  if (!S.cfg) return;
+  const r = openRound();
+  document.getElementById("sub").textContent = r ? `Next: R${r.n} ${r.name} · ${fmtLeft(lockOf(r)-now())}` : "Season finished";
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.tab===S.tab));
+  const v = { guess:viewGuess, standings:viewStandings, rounds:viewRounds, champion:viewChampion, rules:viewRules }[S.tab]();
+  document.getElementById("view").innerHTML = v;
+  document.getElementById("foot").textContent = S.ready ? "Live · updates automatically" : (S.error ? "" : "Connecting…");
+}
 
+/* ---------- events ---------- */
+document.addEventListener("click", async e=>{
+  const t = e.target.closest("[data-tab],[data-round],[data-me],[data-save]"); if (!t) return;
+  if (t.dataset.tab){ S.tab=t.dataset.tab; render(); return; }
+  if (t.dataset.round){ S.round=+t.dataset.round; render(); return; }
+  if (t.dataset.me!==undefined){ S.me=t.dataset.me||null; S.draft={}; try{ S.me?localStorage.setItem(LS_ME,S.me):localStorage.removeItem(LS_ME);}catch(e){} render(); return; }
+  if (t.dataset.save) save(t.dataset.save, +t.dataset.n, t);
+});
 document.addEventListener("change", e=>{
-  const key = e.target.dataset.change; if (!key) return;
-  const val = e.target.value; const parts = key.split("|");
-  if (parts[0]==="res"){
-    const r = D.results[round] ||= {top5:["","","","",""],sunday:"",ps:""};
-    if (parts[1]==="sunday") r.sunday=val; else if (parts[1]==="ps") r.ps=val; else r.top5[+parts[1]]=val;
-  } else if (parts[0]==="g"){
-    const rg = D.guesses[round] ||= {};
-    const g = rg[parts[1]] ||= {top5:["","","","",""],sunday:"",ps:""};
-    if (parts[2]==="sunday") g.sunday=val; else if (parts[2]==="ps") g.ps=val; else g.top5[+parts[2]]=val;
-  } else if (parts[0]==="champ"){ D.championGuesses[parts[1]] = val; }
-  else if (parts[0]==="champion"){ D.champion = val; }
-  save(); render();
+  const id = e.target.id, v = e.target.value, r = openRound();
+  if (id==="g-champ") S.draft.champ = v;
+  else if (id?.startsWith("g-") && r){
+    const d = S.draft[r.n] ||= {top5:[]};
+    if (id==="g-sunday") d.sunday=v; else if (id==="g-ps") d.ps=v; else d.top5[+id.slice(2)] = v;
+  }
 });
 
-function setEdit(on){ editing = on; document.body.classList.toggle("editing", on);
-  document.getElementById("toggleEdit").textContent = on ? "Exit edit mode" : "Edit mode"; }
+async function save(kind, n, btn){
+  const { doc, setDoc, serverTimestamp } = S.fs;
+  const val = id => document.getElementById(id)?.value || "";
+  const msg = (id, text, ok) => { const el=document.getElementById(id); if (el){ el.textContent=text; el.className="msg "+(ok?"ok":"err"); } };
+  btn.disabled = true;
+  try {
+    if (kind==="champ"){
+      if (!champOpen()) throw new Error("Champion pick is locked.");
+      await setDoc(doc(S.db,"champion",S.me), {pick: val("g-champ"), updatedAt: serverTimestamp()});
+      delete S.draft.champ; msg("m-champ","Saved ✓",true);
+    } else if (kind==="round"){
+      const r = openRound(); if (!r || r.n!==n) throw new Error("This rally is locked.");
+      const top5 = [0,1,2,3,4].map(i=>val("g-"+i));
+      const filled = top5.filter(Boolean);
+      if (filled.length!==5) throw new Error("Pick all 5 positions.");
+      if (new Set(filled).size!==5) throw new Error("Same driver picked twice.");
+      await setDoc(doc(S.db,"guesses",`${n}_${S.me}`), {round:n, player:S.me, top5, sunday:val("g-sunday"), ps:val("g-ps"), updatedAt: serverTimestamp()});
+      delete S.draft[n]; msg("m-round","Saved ✓",true);
+    } else if (kind==="result"){
+      await setDoc(doc(S.db,"results",String(n)), {top5:[0,1,2,3,4].map(i=>val("r-"+i)), sunday:val("r-sunday"), ps:val("r-ps")});
+      msg("m-result","Saved ✓",true);
+    } else if (kind==="actual"){
+      await setDoc(doc(S.db,"meta","season"), {champion: val("a-champ")}, {merge:true});
+      msg("m-actual","Saved ✓",true);
+    }
+  } catch(err){
+    const text = /permission/i.test(err.message) ? "Locked — this can no longer be changed." : err.message;
+    msg({champ:"m-champ",round:"m-round",result:"m-result",actual:"m-actual"}[kind], text, false);
+  } finally { btn.disabled = false; }
+}
 
-document.getElementById("toggleEdit").onclick = e=>{ e.preventDefault(); setEdit(!editing); render(); };
-document.getElementById("download").onclick = ()=>{
-  const blob = new Blob([JSON.stringify(D, null, 2)], {type:"application/json"});
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "data.json"; a.click();
-};
-document.getElementById("discard").onclick = ()=>{
-  try{ localStorage.removeItem(LS_KEY); }catch(e){} D=null; load();
-};
-
-document.getElementById("copy").onclick = async ()=>{
-  const el = document.getElementById("copied");
-  try { await navigator.clipboard.writeText(JSON.stringify(D, null, 2)); el.textContent = "Copied — paste into data.json on GitHub"; }
-  catch(e){ el.textContent = "Copy not allowed here"; }
-};
-
-load();
+/* ---------- start ---------- */
+async function start(){
+  try { S.cfg = await (await fetch("data.json",{cache:"no-store"})).json(); }
+  catch(e){ document.getElementById("view").innerHTML = `<div class="card warn">Could not load data.json.</div>`; return; }
+  render();
+  if (firebaseConfig.apiKey.startsWith("PASTE")){ S.error = "Not connected yet: paste your Firebase config into firebase-config.js."; render(); return; }
+  try {
+    const app = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    S.fs = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    S.db = S.fs.getFirestore(app.initializeApp(firebaseConfig));
+    const { collection, doc, onSnapshot } = S.fs;
+    const live = () => { S.ready = true; if (!document.activeElement || document.activeElement.tagName!=="SELECT") render(); };
+    onSnapshot(collection(S.db,"guesses"), snap=>{ S.guesses={}; snap.forEach(d=>{ const g=d.data(); (S.guesses[g.round] ||= {})[g.player]=g; }); live(); }, err=>{ S.error="Database error: "+err.message; render(); });
+    onSnapshot(collection(S.db,"results"), snap=>{ S.results={}; snap.forEach(d=>S.results[d.id]=d.data()); live(); });
+    onSnapshot(collection(S.db,"champion"), snap=>{ S.champ={}; snap.forEach(d=>S.champ[d.id]=d.data().pick); live(); });
+    onSnapshot(doc(S.db,"meta","season"), d=>{ S.meta=d.data()||{}; live(); });
+  } catch(e){ S.error = "Could not connect to Firebase: "+e.message; render(); }
+}
+setInterval(()=>{ if (S.tab!=="guess" || !document.activeElement || document.activeElement.tagName!=="SELECT") render(); }, 60000);
+start();
 </script>
 </body>
 </html>

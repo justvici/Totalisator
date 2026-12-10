@@ -1,32 +1,130 @@
 {
   "season": 2027,
-  "points": { "champion": 25, "exact": 5, "inTop5": 1, "sunday": 5, "powerStage": 5 },
-  "players": ["Arvydas", "Aras", "Edvinas", "Justas L", "Justas V", "Kajus", "Nedas", "Vilius"],
+  "points": {
+    "champion": 25,
+    "exact": 5,
+    "inTop5": 1,
+    "sunday": 5,
+    "powerStage": 5
+  },
+  "players": [
+    "Arvydas",
+    "Aras",
+    "Edvinas",
+    "Justas L",
+    "Justas V",
+    "Kajus",
+    "Nedas",
+    "Vilius"
+  ],
   "drivers": [
-    "Elfyn Evans", "Oliver Solberg", "Sami Pajari", "Ott Tänak", "Takamoto Katsuta",
-    "Kalle Rovanperä", "Sébastien Ogier", "Thierry Neuville", "Adrien Fourmaux",
-    "Esapekka Lappi", "Dani Sordo", "Hayden Paddon", "Jon Armstrong", "Josh McErlean",
-    "Grégoire Munster", "Other"
+    "Elfyn Evans",
+    "Oliver Solberg",
+    "Sami Pajari",
+    "Ott Tänak",
+    "Takamoto Katsuta",
+    "Kalle Rovanperä",
+    "Sébastien Ogier",
+    "Thierry Neuville",
+    "Adrien Fourmaux",
+    "Esapekka Lappi",
+    "Dani Sordo",
+    "Hayden Paddon",
+    "Jon Armstrong",
+    "Josh McErlean",
+    "Grégoire Munster",
+    "Other"
   ],
-  "champion": "",
-  "championGuesses": {},
   "rounds": [
-    { "n": 1,  "name": "Rallye Monte-Carlo",     "dates": "21–24 Jan" },
-    { "n": 2,  "name": "Rally Sweden",           "dates": "18–21 Feb" },
-    { "n": 3,  "name": "Safari Rally Kenya",     "dates": "18–21 Mar" },
-    { "n": 4,  "name": "Croatia Rally",          "dates": "8–11 Apr" },
-    { "n": 5,  "name": "Rally Islas Canarias",   "dates": "6–9 May" },
-    { "n": 6,  "name": "Rally Japan",            "dates": "3–6 Jun" },
-    { "n": 7,  "name": "Acropolis Rally Greece", "dates": "24–27 Jun" },
-    { "n": 8,  "name": "Rally d'Italia (Rome)",  "dates": "8–11 Jul" },
-    { "n": 9,  "name": "Rally Estonia",          "dates": "22–25 Jul" },
-    { "n": 10, "name": "Rally Finland",          "dates": "29 Jul–1 Aug" },
-    { "n": 11, "name": "Rally US",               "dates": "26–29 Aug" },
-    { "n": 12, "name": "Rally Scotland",         "dates": "30 Sep–3 Oct" },
-    { "n": 13, "name": "Rally del Paraguay",     "dates": "21–24 Oct" },
-    { "n": 14, "name": "Rally Chile Biobío",     "dates": "4–7 Nov" },
-    { "n": 15, "name": "Rally Saudi Arabia",     "dates": "25–28 Nov" }
-  ],
-  "results": {},
-  "guesses": {}
+    {
+      "n": 1,
+      "name": "Rallye Monte-Carlo",
+      "dates": "21–24 Jan",
+      "lock": "2027-01-21T00:00:00+02:00"
+    },
+    {
+      "n": 2,
+      "name": "Rally Sweden",
+      "dates": "18–21 Feb",
+      "lock": "2027-02-18T00:00:00+02:00"
+    },
+    {
+      "n": 3,
+      "name": "Safari Rally Kenya",
+      "dates": "18–21 Mar",
+      "lock": "2027-03-18T00:00:00+02:00"
+    },
+    {
+      "n": 4,
+      "name": "Croatia Rally",
+      "dates": "8–11 Apr",
+      "lock": "2027-04-08T00:00:00+03:00"
+    },
+    {
+      "n": 5,
+      "name": "Rally Islas Canarias",
+      "dates": "6–9 May",
+      "lock": "2027-05-06T00:00:00+03:00"
+    },
+    {
+      "n": 6,
+      "name": "Rally Japan",
+      "dates": "3–6 Jun",
+      "lock": "2027-06-03T00:00:00+03:00"
+    },
+    {
+      "n": 7,
+      "name": "Acropolis Rally Greece",
+      "dates": "24–27 Jun",
+      "lock": "2027-06-24T00:00:00+03:00"
+    },
+    {
+      "n": 8,
+      "name": "Rally d'Italia (Rome)",
+      "dates": "8–11 Jul",
+      "lock": "2027-07-08T00:00:00+03:00"
+    },
+    {
+      "n": 9,
+      "name": "Rally Estonia",
+      "dates": "22–25 Jul",
+      "lock": "2027-07-22T00:00:00+03:00"
+    },
+    {
+      "n": 10,
+      "name": "Rally Finland",
+      "dates": "29 Jul–1 Aug",
+      "lock": "2027-07-29T00:00:00+03:00"
+    },
+    {
+      "n": 11,
+      "name": "Rally US",
+      "dates": "26–29 Aug",
+      "lock": "2027-08-26T00:00:00+03:00"
+    },
+    {
+      "n": 12,
+      "name": "Rally Scotland",
+      "dates": "30 Sep–3 Oct",
+      "lock": "2027-09-30T00:00:00+03:00"
+    },
+    {
+      "n": 13,
+      "name": "Rally del Paraguay",
+      "dates": "21–24 Oct",
+      "lock": "2027-10-21T00:00:00+03:00"
+    },
+    {
+      "n": 14,
+      "name": "Rally Chile Biobío",
+      "dates": "4–7 Nov",
+      "lock": "2027-11-04T00:00:00+02:00"
+    },
+    {
+      "n": 15,
+      "name": "Rally Saudi Arabia",
+      "dates": "25–28 Nov",
+      "lock": "2027-11-25T00:00:00+02:00"
+    }
+  ]
 }

@@ -1,0 +1,51 @@
+rules_version = '2';
+// WRC 2027 Totalisator — Firestore security rules.
+// Only the next rally can be guessed, and guesses can only be written before the rally's lock time (start day 00:00 Vilnius).
+// The champion pick locks with round 1.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function lockMs(round) {
+      return {
+      '1': 1800482400000,
+      '2': 1802901600000,
+      '3': 1805320800000,
+      '4': 1807131600000,
+      '5': 1809550800000,
+      '6': 1811970000000,
+      '7': 1813784400000,
+      '8': 1814994000000,
+      '9': 1816203600000,
+      '10': 1816808400000,
+      '11': 1819227600000,
+      '12': 1822251600000,
+      '13': 1824066000000,
+      '14': 1825279200000,
+      '15': 1827093600000
+      }[round];
+    }
+    function open(round) {
+      return request.time.toMillis() < lockMs(round);
+    }
+    // Only the next rally is open: round N opens once round N-1 has started.
+    function isNext(n) {
+      return n == 1 || request.time.toMillis() >= lockMs(string(n - 1));
+    }
+    match /guesses/{id} {
+      allow read: if true;
+      allow write: if request.resource.data.round is int
+                   && id == string(request.resource.data.round) + '_' + request.resource.data.player
+                   && open(string(request.resource.data.round))
+                   && isNext(request.resource.data.round);
+    }
+    match /champion/{player} {
+      allow read: if true;
+      allow write: if open('1');
+    }
+    match /results/{round} {
+      allow read, write: if true;
+    }
+    match /meta/{doc} {
+      allow read, write: if true;
+    }
+  }
+}
